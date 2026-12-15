@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoFlow AHK — Fábrica de Modelos de Automação</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- CABEÇALHO PRINCIPAL -->
+  <header class="app-header">
+    <div class="brand-row">
+      <button type="button" id="btnHamburgerMenu" class="hamburger-btn" onclick="toggleMenuPrincipal(event)" title="Menu Principal">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <div class="brand-badge">AF</div>
+      <div class="title-group">
+        <h1>AutoFlow AHK</h1>
+        <p>Fábrica de Modelos de Automação</p>
+      </div>
+    </div>
+
+    <div class="row-inline">
+      <span id="saveStatePill" class="save-state-pill saved">✓ Salvo</span>
+      <div id="statusBadge" class="status-badge">
+        <span class="dot"></span>
+        <span id="statusText">Pronto</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MENU PRINCIPAL (3 BARRINHAS) -->
+  <div id="appMainMenu" class="desktop-menu" onclick="event.stopPropagation()">
+    <button type="button" class="desktop-menu-item" onclick="abrirModalConfigGerais()">
+      <span class="menu-item-left">
+        <svg class="menu-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Configurações Gerais</span>
+      </span>
+    </button>
+
+    <button type="button" class="desktop-menu-item" onclick="fecharTodosMenus(); abrirPastaModelos();">
+      <span class="menu-item-left">
+        <svg class="menu-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span>Abrir Pasta de Modelos</span>
+      </span>
+    </button>
+
+    <div class="desktop-menu-sep"></div>
+
+    <button type="button" id="menuItemTema" class="desktop-menu-item" onmouseenter="abrirSubmenuTema()" onmouseleave="agendarFecharSubmenuTema()" onclick="abrirSubmenuTema()">
+      <span class="menu-item-left">
+        <svg class="menu-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <span>Tema</span>
+      </span>
+      <span class="submenu-arrow">▸</span>
+    </button>
+
+    <div class="desktop-menu-sep"></div>
+
+    <button type="button" class="desktop-menu-item" onclick="iniciarTutorial()">
+      <span class="menu-item-left">
+        <svg class="menu-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <span>Tutorial Guiado</span>
+      </span>
+    </button>
+  </div>
+
+  <!-- SUBMENU DE TEMAS -->
+  <div id="themeSubmenu" class="desktop-submenu" onmouseenter="cancelarFecharSubmenuTema()" onmouseleave="agendarFecharSubmenuTema()" onclick="event.stopPropagation()">
+    <button type="button" class="desktop-menu-item" onclick="selecionarTemaApp('claro')">
+      <span class="menu-item-left">Claro</span>
+      <span id="checkTemaClaro" class="theme-check visible">✓</span>
+    </button>
+    <button type="button" class="desktop-menu-item" onclick="selecionarTemaApp('escuro')">
+      <span class="menu-item-left">Escuro</span>
+      <span id="checkTemaEscuro" class="theme-check">✓</span>
+    </button>
+  </div>
+
+  <!-- MENU DE CONTEXTO DAS ABAS -->
+  <div id="tabContextMenu" class="context-menu" onclick="event.stopPropagation()">
+    <button type="button" class="context-item" onclick="acaoMenuAba('renomear')">Renomear modelo</button>
+    <button type="button" class="context-item" onclick="acaoMenuAba('salvar')">Salvar agora</button>
+    <div class="desktop-menu-sep"></div>
+    <button type="button" class="context-item danger" onclick="acaoMenuAba('excluir')">Excluir modelo</button>
+  </div>
+
+  <!-- BARRA DE ABAS -->
+  <div class="tabs-bar">
+    <div id="tabsLeft" class="tabs-left"></div>
+    <div class="tabs-right">
+      <button type="button" class="btn-ghost" onclick="abrirModalTabelas()">📊 Tabelas & CSV</button>
+      <button type="button" class="btn-ghost" onclick="abrirModalConfigGerais()">⚙ Configurações</button>
+    </div>
+  </div>
+
+  <!-- TELA INICIAL VAZIA -->
+  <section id="welcomeEmptyPanel" class="welcome-empty-panel">
+    <div class="brand-badge" style="width:46px; height:46px; border-radius:12px;">AF</div>
+    <h2>Nenhum modelo de automação aberto</h2>
+    <p>Crie um novo script para montar fluxos visuais com WinSpy, vincular planilhas CSV e gerar arquivos AutoHotkey v2 prontos.</p>
+    <button type="button" class="btn-primary" onclick="criarNovoScript()">+ Novo Script</button>
+  </section>
+
+  <!-- ÁREA DE TRABALHO PRINCIPAL -->
+  <main id="mainWorkspace" class="workspace-grid" style="display:none;">
+
+    <!-- BARRA LATERAL ESQUERDA -->
+    <aside class="sidebar-rail">
+
+      <!-- CONFIGURAÇÃO DO MODELO -->
+      <section class="sb-section">
+        <div class="sb-section-header">
+          <span>Configuração do Modelo</span>
+        </div>
+        <div class="sb-section-body">
+          <div>
+            <label for="inpFluxoNome">Nome do Modelo</label>
+            <input type="text" id="inpFluxoNome" onchange="atualizarMetaFluxo()" placeholder="Ex: Lançamento de Sobras" />
+          </div>
+
+          <div>
+            <label>Atalhos Globais do Script</label>
+            <div class="hotkey-pills-grid">
+              <div id="trigGatilhoGlobal" class="hotkey-pill" onclick="iniciarCapturaTecla('gatilhoGlobal', 'dispGatilhoGlobal', 'trigGatilhoGlobal')" title="Clique para definir atalho de início">
+                <span class="hotkey-pill-lbl">Iniciar</span>
+                <span id="dispGatilhoGlobal" class="hotkey-pill-val">Insert</span>
+              </div>
+
+              <div id="trigGatilhoPause" class="hotkey-pill" onclick="iniciarCapturaTecla('gatilhoPause', 'dispGatilhoPause', 'trigGatilhoPause')" title="Clique para definir atalho de pausa">
+                <span class="hotkey-clear-x" onclick="event.stopPropagation(); limparTeclaFluxo('gatilhoPause', 'dispGatilhoPause')" title="Limpar atalho">×</span>
+                <span class="hotkey-pill-lbl">Pausar</span>
+                <span id="dispGatilhoPause" class="hotkey-pill-val">—</span>
+              </div>
+
+              <div id="trigGatilhoExit" class="hotkey-pill" onclick="iniciarCapturaTecla('gatilhoExit', 'dispGatilhoExit', 'trigGatilhoExit')" title="Clique para definir atalho de encerramento">
+                <span class="hotkey-clear-x" onclick="event.stopPropagation(); limparTeclaFluxo('gatilhoExit', 'dispGatilhoExit')" title="Limpar atalho">×</span>
+                <span class="hotkey-pill-lbl">Encerrar</span>
+                <span id="dispGatilhoExit" class="hotkey-pill-val">—</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="selTabelaVinculada">Tabela / CSV Vinculado</label>
+            <div class="row-inline">
+              <select id="selTabelaVinculada" onchange="atualizarMetaFluxo()">
+                <option value="">Nenhuma tabela</option>
+              </select>
+              <button type="button" class="btn-ghost" onclick="abrirModalTabelas()" title="Importar ou criar tabela CSV">CSV</button>
+            </div>
+
+            <div id="sidebarCsvResumoBox" class="sidebar-csv-box" style="display:none;">
+              <div class="row-inline" style="justify-content:space-between;">
+                <span id="sidebarCsvLinhaInfo" style="font-size:var(--font-size-subtitle); color:var(--accent-text);">Lendo da Linha 1 de 1</span>
+                <button type="button" class="btn-header-sub" onclick="abrirModalEscolherLinhaCsv()">Escolher linha</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-strip">
+            <button type="button" class="btn-primary" onclick="solicitarGerarAhk()">Gerar AHK</button>
+            <button type="button" class="btn-ghost" onclick="testarDiretoAhk()">Testar</button>
+            <button type="button" id="btnSalvarSidebar" class="btn-ghost" onclick="salvarAlteracoesScript()">Salvar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MONITOR DE EXECUÇÃO (HUD) -->
+      <section class="sb-section" style="flex:1;">
+        <div class="sb-section-header">
+          <span>Monitor de Execução</span>
+          <div class="row-inline" style="gap:6px;">
+            <span id="hudEstadoPill" class="hud-state-pill">Pronto</span>
+            <button type="button" class="btn-header-sub" onclick="abrirModalConfigMonitor()">Configurar</button>
+          </div>
+        </div>
+        <div class="sb-section-body">
+          <div id="hudMsgGeral" class="hud-item-line">Pronto! Pressione [Insert] para iniciar.</div>
+          <div id="hudMsgItem" class="hud-item-line" style="color:var(--text-secondary);">Item: —</div>
+          <div class="row-inline" style="justify-content:space-between; font-size:var(--font-size-subtitle); color:var(--text-muted);">
+            <span id="hudPassoAtual">Passo: —</span>
+            <span id="hudContagem">0 / 0</span>
+          </div>
+          <div class="prog-track">
+            <div id="hudProgFill" class="prog-fill"></div>
+          </div>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- PAINEL DIREITO: FLUXO DE AÇÕES -->
+    <section class="flow-panel">
+      <div class="flow-header">
+        <span class="section-title">Fluxo de Ações</span>
+        <div class="row-inline">
+          <button type="button" class="btn-ghost" onclick="abrirModalPasso(getFluxoAtivo()?.passos.length || 0, false)">+ Adicionar Ação</button>
+          <button type="button" class="btn-danger" onclick="limparPassosFluxo()">Limpar Fluxo</button>
+        </div>
+      </div>
+      <div id="flowCanvas" class="flow-canvas"></div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================
+       MODAL 1: ADICIONAR / EDITAR PASSO (#modalPasso)
+       ====================================================================== -->
+  <div id="modalPasso" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="tituloModalPasso" class="section-title">Nova Ação</span>
+        <button type="button" class="btn-modal-close" onclick="fecharModalPasso()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div>
+          <label for="inpNomePassoPersonalizado">Descrição personalizada do passo (opcional)</label>
+          <input type="text" id="inpNomePassoPersonalizado" placeholder="Ex: Clicar no campo de busca" />
+        </div>
+
+        <div>
+          <label>Categoria da Ação</label>
+          <div class="cat-pills">
+            <button type="button" class="cat-btn active" data-cat="clicar" onclick="selecionarCategoria('clicar')">Clicar</button>
+            <button type="button" class="cat-btn" data-cat="digitar" onclick="selecionarCategoria('digitar')">Digitar</button>
+            <button type="button" class="cat-btn" data-cat="colar" onclick="selecionarCategoria('colar')">Colar</button>
+            <button type="button" class="cat-btn" data-cat="copiar" onclick="selecionarCategoria('copiar')">Copiar</button>
+            <button type="button" class="cat-btn" data-cat="deletar" onclick="selecionarCategoria('deletar')">Deletar</button>
+            <button type="button" class="cat-btn" data-cat="janela" onclick="selecionarCategoria('janela')">Janela</button>
+            <button type="button" class="cat-btn" data-cat="comando_vinculo" onclick="selecionarCategoria('comando_vinculo')">Comando</button>
+          </div>
+        </div>
+
+        <div id="subnivelBox" class="form-section"></div>
+
+        <!-- OPÇÕES DE SINCRONIZAÇÃO E ESPERA -->
+        <div class="form-section">
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkEsperarJanelaAbrir" onchange="toggleEsperarJanelaAbrir()" />
+            <span>Esperar janela abrir antes de executar</span>
+          </label>
+          <div id="boxConfigJanelaAbrir" style="display:none; flex-direction:column; gap:8px; padding-left:24px;">
+            <div class="row-inline">
+              <input type="text" id="inpJanelaAbrir" placeholder="Título da janela" />
+              <button type="button" class="btn-spy" onclick="capturarJanelaComWinSpy('inpJanelaAbrir')">⌖ WinSpy</button>
+            </div>
+            <select id="selJanelasAbertasAbrir" onchange="if(this.value) document.getElementById('inpJanelaAbrir').value = this.value">
+              <option value="">Ou escolha uma janela aberta agora...</option>
+            </select>
+            <div class="row-inline" style="justify-content:space-between;">
+              <span style="color:var(--text-muted);">Timeout (0 = sem limite)</span>
+              <div class="row-inline" style="width:120px;">
+                <input type="number" id="inpTimeoutJanelaAbrir" min="0" value="30" />
+                <span style="color:var(--text-muted);">seg</span>
+              </div>
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkEsperarJanelaFechar" onchange="toggleEsperarJanelaFechar()" />
+            <span>Esperar janela fechar após executar</span>
+          </label>
+          <div id="boxConfigJanelaFechar" style="display:none; flex-direction:column; gap:8px; padding-left:24px;">
+            <div class="row-inline">
+              <input type="text" id="inpJanelaFechar" placeholder="Título da janela" />
+              <button type="button" class="btn-spy" onclick="capturarJanelaComWinSpy('inpJanelaFechar')">⌖ WinSpy</button>
+            </div>
+            <select id="selJanelasAbertasFechar" onchange="if(this.value) document.getElementById('inpJanelaFechar').value = this.value">
+              <option value="">Ou escolha uma janela aberta agora...</option>
+            </select>
+            <div class="row-inline" style="justify-content:space-between;">
+              <span style="color:var(--text-muted);">Timeout (0 = sem limite)</span>
+              <div class="row-inline" style="width:120px;">
+                <input type="number" id="inpTimeoutJanelaFechar" min="0" value="30" />
+                <span style="color:var(--text-muted);">seg</span>
+              </div>
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkAguardarBotao" onchange="document.getElementById('boxBotaoUsuario').style.display = this.checked ? 'grid' : 'none'" />
+            <span>Aguardar tecla do usuário para continuar</span>
+          </label>
+          <div id="boxBotaoUsuario" class="grid-2" style="display:none; padding-left:24px;">
+            <div>
+              <label>Tecla para continuar</label>
+              <div class="key-capture-box">
+                <div id="dispBotaoPasso" class="key-display">Space</div>
+                <button type="button" id="btnCapBotaoPasso" class="btn-ghost" onclick="iniciarCapturaTecla('passoBotaoUsuario', 'dispBotaoPasso', 'btnCapBotaoPasso')">Capturar</button>
+              </div>
+            </div>
+            <div>
+              <label>Aviso opcional</label>
+              <input type="text" id="inpMensagemBotao" placeholder="Ex: Conferir dados" />
+            </div>
+          </div>
+
+          <div class="row-inline" style="justify-content:space-between; margin-top:2px;">
+            <label for="inpSleepValor" style="margin:0;">Pausa (Sleep) após este passo</label>
+            <div class="row-inline" style="width:185px;">
+              <input type="number" id="inpSleepValor" min="0" step="any" value="250" />
+              <select id="selSleepUnidade" style="width:76px;" onchange="converterUnidadeSleep()">
+                <option value="ms">ms</option>
+                <option value="s">seg</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="row-inline" style="justify-content:flex-end; margin-top:4px;">
+          <button type="button" class="btn-ghost" onclick="fecharModalPasso()">Cancelar</button>
+          <button type="button" class="btn-primary" onclick="confirmarPassoModal()">Salvar Ação</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 2: CONFIGURAÇÃO DO MONITOR HTML (#modalConfigMonitor)
+       ====================================================================== -->
+  <div id="modalConfigMonitor" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="section-title">Configurar Monitor HTML Flutuante</span>
+        <button type="button" class="btn-modal-close" onclick="document.getElementById('modalConfigMonitor').classList.remove('open')">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="hud-preview-1707">
+          <div class="hud-preview-1707-top">
+            <span>Pré-visualização do Monitor</span>
+            <div class="hud-preview-1707-dots">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+          <div class="hud-preview-1707-status">
+            <span class="hud-preview-1707-dot"></span>
+            <span id="previewMonTextoGeral">Executando loop de automação...</span>
+          </div>
+          <div id="previewMonTextoItem" class="hud-preview-1707-sub">Processados: 1 / 10</div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="inpMonPronto">Mensagem quando pronto</label>
+            <input type="text" id="inpMonPronto" placeholder="Pronto! Pressione [Insert] para iniciar." />
+          </div>
+          <div>
+            <label for="inpMonFinalizado">Mensagem ao concluir</label>
+            <input type="text" id="inpMonFinalizado" placeholder="Concluído! Todas as linhas foram finalizadas." />
+          </div>
+        </div>
+
+        <div>
+          <label for="inpMonLoopGeral">Mensagem geral durante o loop</label>
+          <input type="text" id="inpMonLoopGeral" oninput="atualizarPreviewMonitor1707()" placeholder="Executando loop de automação..." />
+        </div>
+
+        <div>
+          <label for="inpMonLoopItem">Detalhe do item atual (use colunas da tabela)</label>
+          <input type="text" id="inpMonLoopItem" oninput="atualizarPreviewMonitor1707()" placeholder="Ex: Processando código {Codigo}" />
+          <div id="chipsColunasMonitor" class="col-selector-wrap" style="margin-top:6px;"></div>
+        </div>
+
+        <div class="grid-2" style="grid-template-columns: repeat(3, 1fr);">
+          <div>
+            <label for="selHudModoExibicao">Modo de exibição</label>
+            <select id="selHudModoExibicao">
+              <option value="completo">Completo (Status + Barra)</option>
+              <option value="compacto">Compacto (Sem progresso)</option>
+              <option value="apenas_item">Apenas item atual</option>
+            </select>
+          </div>
+          <div>
+            <label for="selHudPosicao">Posição na tela</label>
+            <select id="selHudPosicao">
+              <option value="bottom-right">Inferior Direita</option>
+              <option value="top-right">Superior Direita</option>
+              <option value="bottom-left">Inferior Esquerda</option>
+              <option value="top-center">Superior Centro</option>
+            </select>
+          </div>
+          <div>
+            <label for="selHudCicloVida">Ciclo de vida</label>
+            <select id="selHudCicloVida">
+              <option value="auto-script">Abrir e fechar com o script</option>
+              <option value="manual">Abrir com script, manter aberto</option>
+              <option value="disabled">Não abrir automaticamente</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="chkExibirHudFlutuante" checked />
+          <span>Ativar janela flutuante do Monitor HTML ao iniciar o script</span>
+        </label>
+
+        <div class="row-inline" style="justify-content:flex-end;">
+          <button type="button" class="btn-ghost" onclick="document.getElementById('modalConfigMonitor').classList.remove('open')">Cancelar</button>
+          <button type="button" class="btn-primary" onclick="salvarConfigMonitor()">Salvar Monitor</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 3: TABELAS E ARQUIVOS CSV (#modalTabelas)
+       ====================================================================== -->
+  <div id="modalTabelas" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="section-title">Tabelas e Planilhas CSV</span>
+        <button type="button" class="btn-modal-close" onclick="document.getElementById('modalTabelas').classList.remove('open')">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="row-inline">
+          <button type="button" class="btn-primary" onclick="importarTabelaExterna()">📂 Importar CSV / TXT</button>
+          <button type="button" class="btn-ghost" onclick="iniciarNovaTabelaManual()">+ Criar Tabela Manual</button>
+        </div>
+
+        <div id="listaTabelasSalvas" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+        <!-- CRIADOR / EDITOR MANUAL DE TABELA -->
+        <div id="boxEntradaManual" class="form-section" style="display:none; flex-direction:column; gap:10px;">
+          <div id="wrapDefinirColunas" style="display:flex; flex-direction:column; gap:8px;">
+            <div>
+              <label for="inpNomeTabelaManual">Nome da Tabela</label>
+              <input type="text" id="inpNomeTabelaManual" placeholder="Ex: Lista de Produtos" />
+            </div>
+            <label>Colunas da Tabela</label>
+            <div id="listaInputsColunas" style="display:flex; flex-direction:column; gap:6px;"></div>
+            <div class="row-inline" style="justify-content:space-between;">
+              <button type="button" class="btn-ghost" onclick="adicionarColunaManual()">+ Adicionar Coluna</button>
+              <button type="button" class="btn-primary" onclick="confirmarEstruturaColunas()">Avançar para Linhas</button>
+            </div>
+          </div>
+
+          <div id="wrapDigitarValores" style="display:none; flex-direction:column; gap:8px;">
+            <div id="tituloTabelaManual" style="color:var(--accent-text);">Editando tabela</div>
+            <div id="inputsLinhaAtual" class="grid-2"></div>
+            <div class="row-inline" style="justify-content:flex-end;">
+              <button type="button" class="btn-ghost" onclick="adicionarLinhaTabelaAtual()">+ Adicionar Linha</button>
+              <button type="button" class="btn-primary" onclick="salvarTabelaAtual()">Salvar Tabela</button>
+            </div>
+            <div class="csv-preview-scroll">
+              <table id="previewTabelaManual"></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 4: ESCOLHER LINHA INICIAL DO CSV (#modalEscolherLinhaCsv)
+       ====================================================================== -->
+  <div id="modalEscolherLinhaCsv" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="section-title">Escolher Linha Inicial da Tabela</span>
+        <button type="button" class="btn-modal-close" onclick="fecharModalEscolherLinhaCsv()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="row-inline" style="justify-content:space-between;">
+          <label for="inpLinhaInicialCsvModal" style="margin:0;">Começar a partir da linha:</label>
+          <input type="number" id="inpLinhaInicialCsvModal" min="1" value="1" style="width:120px;" oninput="definirLinhaInicialCsv(this.value)" />
+        </div>
+
+        <div id="resumoSelecaoLinhaModal" class="csv-active-banner"></div>
+
+        <div class="csv-preview-scroll">
+          <table id="tabelaPreviewLinhaModal" class="csv-preview-table"></table>
+        </div>
+
+        <div class="row-inline" style="justify-content:flex-end;">
+          <button type="button" class="btn-primary" onclick="fecharModalEscolherLinhaCsv()">Confirmar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 5: CONFIGURAÇÕES GERAIS (#modalConfigGerais)
+       ====================================================================== -->
+  <div id="modalConfigGerais" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="section-title">Configurações Gerais</span>
+        <button type="button" class="btn-modal-close" onclick="fecharModalConfigGerais()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="grid-2">
+          <div>
+            <label>Atalho padrão de início</label>
+            <div class="key-capture-box">
+              <div id="dispCfgAtalhoPadrao" class="key-display">Insert</div>
+              <button type="button" id="btnCapCfgAtalhoPadrao" class="btn-ghost" onclick="iniciarCapturaTecla('cfgAtalhoPadrao', 'dispCfgAtalhoPadrao', 'btnCapCfgAtalhoPadrao')">Capturar</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="inpCfgSleepPadrao">Sleep padrão entre passos (ms)</label>
+            <input type="number" id="inpCfgSleepPadrao" min="0" value="250" />
+          </div>
+
+          <div>
+            <label for="inpCfgMouseDelay">SetMouseDelay (ms)</label>
+            <input type="number" id="inpCfgMouseDelay" min="0" value="25" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="inpCfgKeyDelay">SetKeyDelay (ms)</label>
+            <input type="number" id="inpCfgKeyDelay" min="0" value="25" />
+          </div>
+
+          <div style="grid-column: span 2;">
+            <label for="inpCfgPastaModelos">Pasta de saída dos scripts (.ahk e monitores)</label>
+            <div class="row-inline">
+              <input type="text" id="inpCfgPastaModelos" readonly />
+              <button type="button" class="btn-ghost" onclick="selecionarPastaScripts()">Alterar</button>
+              <button type="button" class="btn-ghost" onclick="abrirPastaModelos()">Abrir</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkCfgAutoSave" checked />
+            <span>Salvar alterações automaticamente enquanto edita</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkCfgHudPadrao" checked />
+            <span>Ativar Monitor HTML flutuante por padrão em novos modelos</span>
+          </label>
+        </div>
+
+        <div class="row-inline" style="justify-content:flex-end;">
+          <button type="button" class="btn-ghost" onclick="fecharModalConfigGerais()">Cancelar</button>
+          <button type="button" class="btn-primary" onclick="salvarConfigGerais()">Salvar Configurações</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 6: AVISO DE SEGURANÇA (#modalAvisoSeguranca)
+       ====================================================================== -->
+  <div id="modalAvisoSeguranca" class="modal-backdrop">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-header">
+        <span class="section-title">Aviso de Segurança</span>
+        <button type="button" class="btn-modal-close" onclick="document.getElementById('modalAvisoSeguranca').classList.remove('open')">×</button>
+      </div>
+      <div class="modal-body">
+        <p style="color:var(--text-secondary); line-height:1.5;">
+          Este modelo não possui tecla de <strong>Pausar</strong> nem de <strong>Encerrar</strong> configurada. Durante um loop longo, pode ser difícil interromper o script pelo teclado.
+        </p>
+        <div class="row-inline" style="justify-content:flex-end;">
+          <button type="button" class="btn-ghost" onclick="document.getElementById('modalAvisoSeguranca').classList.remove('open')">Voltar e Definir</button>
+          <button type="button" class="btn-primary" onclick="confirmarGerarMesmoAssim()">Gerar Mesmo Assim</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 7: CÓDIGO GERADO (#modalCodigo)
+       ====================================================================== -->
+  <div id="modalCodigo" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="section-title">Script AutoHotkey v2 Gerado</span>
+        <button type="button" class="btn-modal-close" onclick="document.getElementById('modalCodigo').classList.remove('open')">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="caminhoArquivoGerado" class="csv-active-banner"></div>
+        <textarea id="txtCodigoGerado" rows="14" readonly style="font-family:Consolas, monospace;"></textarea>
+        <div class="row-inline" style="justify-content:flex-end;">
+          <button type="button" class="btn-ghost" onclick="abrirPastaModelos()">Abrir Pasta</button>
+          <button type="button" class="btn-ghost" onclick="navigator.clipboard.writeText(document.getElementById('txtCodigoGerado').value); mostrarToast('Código copiado!');">Copiar Código</button>
+          <button type="button" class="btn-primary" onclick="document.getElementById('modalCodigo').classList.remove('open')">Concluir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 8: CONFIRMAR SAÍDA (#modalConfirmarFechar)
+       ====================================================================== -->
+  <div id="modalConfirmarFechar" class="modal-backdrop">
+    <div class="modal-card" style="max-width:450px;">
+      <div class="modal-header">
+        <span class="section-title">Alterações não salvas</span>
+        <button type="button" class="btn-modal-close" onclick="fecharModalConfirmarFechar()">×</button>
+      </div>
+      <div class="modal-body">
+        <p style="color:var(--text-secondary); line-height:1.5;">
+          Existem alterações pendentes no seu fluxo. Deseja salvar antes de fechar o AutoFlow AHK?
+        </p>
+        <div class="row-inline" style="justify-content:flex-end;">
+          <button type="button" class="btn-ghost" onclick="fecharModalConfirmarFechar()">Cancelar</button>
+          <button type="button" class="btn-danger" onclick="sairSemSalvarApp()">Sair sem salvar</button>
+          <button type="button" class="btn-primary" onclick="salvarESairApp()">Salvar e sair</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    function atualizarPreviewMonitor1707() {
+      const geral = document.getElementById("inpMonLoopGeral")?.value.trim() || "Executando loop de automação...";
+      const item = document.getElementById("inpMonLoopItem")?.value.trim();
+      const elGeral = document.getElementById("previewMonTextoGeral");
+      const elItem = document.getElementById("previewMonTextoItem");
+      if (elGeral) elGeral.textContent = geral;
+      if (elItem) elItem.textContent = item ? `${item} • Processados: 1 / 10` : "Processados: 1 / 10";
+    }
+  </script>
+  <script src="app.js"></script>
+  <script src="onboarding_tutorial.js"></script>
+</body>
+</html>

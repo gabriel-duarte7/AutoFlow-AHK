@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Monitor — 1707</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+    body {
+      background: linear-gradient(135deg, #32395E 0%, #3D426B 17%, #484B78 33%, #535486 50%, #5D5C93 67%, #6865A0 83%, #736EAD 100%);
+      color: #0f172a; padding: 12px; user-select: none;
+    }
+    .hud-card {
+      background: #ffffff;
+      border-radius: 12px; overflow: hidden;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+      display: flex; flex-direction: column;
+    }
+    .hud-top {
+      background: linear-gradient(135deg, #D5F6E8 0%, #E5FAF1 100%);
+      padding: 9px 14px;
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid rgba(59, 204, 151, 0.35);
+    }
+    .hud-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .hud-title { font-size: 0.84rem; font-weight: 700; color: #163b36; }
+    .pill {
+      padding: 3px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+      background: #ffffff; color: #32395E;
+    }
+    .pill.running { background: #3BCC97; color: #122338; }
+    .pill.done { background: #dcfce7; color: #15803d; }
+    .msg-geral { font-size: 0.88rem; font-weight: 600; color: #1e293b; }
+    .msg-item {
+      background: #f8fafc; border-left: 3.5px solid #3BCC97;
+      border-radius: 6px; padding: 7px 10px;
+      font-size: 0.82rem; font-weight: 600; color: #32395E;
+    }
+    .progress-wrap { width: 100%; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .progress-bar { height: 100%; width: 0%; background: #3BCC97; transition: width 0.2s; }
+    .hud-foot { display: flex; justify-content: space-between; font-size: 0.74rem; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="hud-card">
+    <div class="hud-top">
+      <span class="hud-title">1707</span>
+      <span id="estadoPill" class="pill">PRONTO</span>
+    </div>
+    <div class="hud-body">
+      <div id="msgGeral" class="msg-geral">Pronto! Pressione [Insert] para iniciar.</div>
+      <div id="msgItem" class="msg-item">Aguardando início da execução...</div>
+      <div class="progress-wrap"><div id="progBar" class="progress-bar"></div></div>
+      <div class="hud-foot">
+        <span id="contagemTxt">0 / 0</span>
+        <span id="passoTxt">Passo: —</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

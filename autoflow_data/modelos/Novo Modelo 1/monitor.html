@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Monitor — Novo Modelo 1</title>
+  <style>
+    :root {
+      --bg-a: #cfd9e8; --bg-b: #bccbe0; --bg-c: #a8bddb;
+      --blue-main: #2563eb; --blue-dark: #1d4ed8; --blue-deep: #1e3a8a;
+      --surface: #f4f7fc; --surface-2: #e8eef7;
+      --border: #b3c2d9; --border-strong: #8fa5c7;
+      --text: #111827; --muted: #475569;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI Variable", "Segoe UI", sans-serif; }
+    body {
+      background: linear-gradient(135deg, var(--bg-a), var(--bg-b) 55%, var(--bg-c));
+      color: var(--text); padding: 12px; user-select: none;
+    }
+    .hud-card {
+      background: var(--surface); border: 1.5px solid var(--border-strong);
+      border-radius: 12px; padding: 12px 14px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .hud-top { display: flex; justify-content: space-between; align-items: center; }
+    .hud-title { font-size: 0.78rem; font-weight: 800; color: var(--blue-deep); text-transform: uppercase; letter-spacing: 0.04em; }
+    .pill {
+      padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 800;
+      background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--muted);
+    }
+    .pill.running { background: rgba(37, 99, 235, 0.16); border-color: var(--blue-main); color: var(--blue-deep); }
+    .pill.done { background: #d1fae5; border-color: #10b981; color: #065f46; }
+    .msg-geral { font-size: 0.88rem; font-weight: 700; color: var(--text); }
+    .msg-item {
+      background: var(--surface-2); border-left: 4px solid var(--blue-main);
+      border-radius: 6px; padding: 7px 10px;
+      font-family: Consolas, monospace; font-size: 0.82rem; font-weight: 700; color: var(--blue-deep);
+    }
+    .progress-wrap { width: 100%; height: 7px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--blue-main), var(--blue-deep)); transition: width 0.2s; }
+    .hud-foot { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="hud-card">
+    <div class="hud-top">
+      <span class="hud-title">Novo Modelo 1</span>
+      <span id="estadoPill" class="pill">PRONTO</span>
+    </div>
+    <div id="msgGeral" class="msg-geral">Pronto! Pressione [Insert] para iniciar.</div>
+    <div id="msgItem" class="msg-item">Aguardando início da execução...</div>
+    <div class="progress-wrap"><div id="progBar" class="progress-bar"></div></div>
+    <div class="hud-foot">
+      <span id="contagemTxt">0 / 0</span>
+      <span id="passoTxt">Passo: —</span>
+    </div>
+  </div>
+</body>
+</html>

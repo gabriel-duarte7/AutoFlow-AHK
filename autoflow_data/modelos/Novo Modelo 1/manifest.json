@@ -1,0 +1,120 @@
+{
+  "schemaVersion": "1.0",
+  "temaPadrao": "1707-ice-blue",
+  "id": "fluxo_1796222107237_1",
+  "nome": "Novo Modelo 1",
+  "arquivoAhk": "Novo Modelo 1.ahk",
+  "arquivoMonitorHtml": "monitor.html",
+  "arquivoStatusJson": "status_live.json",
+  "monitorConfig": {
+    "msgPronto": "Pronto! Pressione [Insert] para iniciar.",
+    "msgLoopGeral": "Executando loop de automação...",
+    "msgLoopItem": "Processando item {idx}",
+    "msgFinalizado": "Concluído! Todas as linhas foram finalizadas.",
+    "exibirHudFlutuante": true
+  },
+  "parametrosConfiguraveis": [
+    {
+      "id": "gatilhoGlobal",
+      "tipo": "tecla",
+      "rotulo": "Tecla para Iniciar",
+      "valor": "Insert"
+    },
+    {
+      "id": "gatilhoPause",
+      "tipo": "tecla",
+      "rotulo": "Tecla para Pausar",
+      "valor": ""
+    },
+    {
+      "id": "gatilhoExit",
+      "tipo": "tecla",
+      "rotulo": "Tecla para Finalizar (Fechar AHK)",
+      "valor": "End"
+    },
+    {
+      "id": "passo_1_coord",
+      "tipo": "coordenada",
+      "rotulo": "Passo 1: CLICAR — esquerdo",
+      "x": 2363,
+      "y": 174,
+      "x2": 0,
+      "y2": 0
+    }
+  ],
+  "fluxoOriginal": {
+    "id": "fluxo_1796222107237_1",
+    "nome": "Novo Modelo 1",
+    "gatilhoGlobal": "Insert",
+    "gatilhoPause": "",
+    "gatilhoExit": "End",
+    "tabelaId": "",
+    "monitorConfig": {
+      "msgPronto": "Pronto! Pressione [Insert] para iniciar.",
+      "msgLoopGeral": "Executando loop de automação...",
+      "msgLoopItem": "Processando item {idx}",
+      "msgFinalizado": "Concluído! Todas as linhas foram finalizadas.",
+      "exibirHudFlutuante": true
+    },
+    "passos": [
+      {
+        "categoria": "clicar",
+        "subtipo": "esquerdo",
+        "titulo": "CLICAR — esquerdo",
+        "x": 2363,
+        "y": 174,
+        "x2": 0,
+        "y2": 0,
+        "botaoArraste": "esquerdo",
+        "loopBotao": "esquerdo",
+        "loopModo": "cliques",
+        "loopQtdCliques": 10,
+        "loopTempoValor": 5,
+        "loopTempoUnidade": "s",
+        "loopIntervaloMs": 100,
+        "exporNoPainel": true,
+        "labelParametro": "",
+        "texto": "",
+        "colunaTabela": "",
+        "tecla": "Enter",
+        "repeticoes": 1,
+        "esperarJanela": false,
+        "janelaNome": "",
+        "aguardarBotao": false,
+        "botaoUsuario": "Space",
+        "mensagemBotao": "",
+        "sleepValor": 250,
+        "sleepUnidade": "ms"
+      },
+      {
+        "categoria": "colar",
+        "subtipo": "clipboard",
+        "titulo": "COLAR — clipboard",
+        "x": 0,
+        "y": 0,
+        "x2": 0,
+        "y2": 0,
+        "botaoArraste": "esquerdo",
+        "loopBotao": "esquerdo",
+        "loopModo": "cliques",
+        "loopQtdCliques": 10,
+        "loopTempoValor": 5,
+        "loopTempoUnidade": "s",
+        "loopIntervaloMs": 100,
+        "exporNoPainel": true,
+        "labelParametro": "",
+        "texto": "",
+        "colunaTabela": "",
+        "tecla": "Enter",
+        "repeticoes": 1,
+        "esperarJanela": false,
+        "janelaNome": "",
+        "aguardarBotao": false,
+        "botaoUsuario": "Space",
+        "mensagemBotao": "",
+        "sleepValor": 250,
+        "sleepUnidade": "ms"
+      }
+    ]
+  }
+}
