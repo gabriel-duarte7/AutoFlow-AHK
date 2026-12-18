@@ -1,6 +1,6 @@
 # AutoFlow AHK — Fábrica de Modelos de Automação
 
-Aplicação desktop para Windows que permite montar fluxos visuais de automação sem escrever código manualmente, vincular planilhas CSV/TXT, capturar coordenadas e janelas com um **WinSpy** integrado e gerar scripts prontos em **AutoHotkey v2.0** com monitor de execução em tempo real.
+Aplicação desktop para Windows que permite montar script de automação e fluxos visuais de automação sem escrever código manualmente usando o AHK, vincular planilhas CSV/TXT, capturar coordenadas e janelas com um **WinSpy** integrado e gerar scripts prontos em **AutoHotkey v2.0** com monitor de execução em tempo real.
 
 ![Windows](https://img.shields.io/badge/Plataforma-Windows-0078D6?logo=windows&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)
@@ -19,6 +19,8 @@ Aplicação desktop para Windows que permite montar fluxos visuais de automaçã
    - Microsoft Edge WebView2 Runtime (via `winget`, se ausente);
    - AutoHotkey v2.0 (via `winget`, se ausente);
    - Validação final de todos os componentes.
+  
+1. Link de instalação do AutoHotkey: https://www.autohotkey.com/
 
 > Caso o computador não tenha `winget` ou possua bloqueio de rede/proxy, o próprio script indicará os links oficiais para instalação manual ([Python](https://www.python.org/downloads/), [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) e [AutoHotkey v2](https://www.autohotkey.com/v2/)).
 
