@@ -116,24 +116,6 @@ pythonw autoflow_app.py
 
 ---
 
-## Launcher Nativo em C# (Opcional)
-
-Para abrir o aplicativo por um `.exe` leve (< 100 KB) sem terminal e com ícone próprio, mantendo os arquivos do projeto na pasta:
-
-1. No `compilar_launcher.bat`, configure:
-
-```bat
-set "NOME_EXE=AutoFlowAHK"
-set "SCRIPT_PY=autoflow_app.py"
-set "ICONE_ICO=icone.ico"
-```
-
-2. Execute o `compilar_launcher.bat`. Ele utiliza o `csc.exe` nativo do .NET Framework 4 e gera `AutoFlowAHK.exe` na pasta do projeto.
-
-> **Nota:** o launcher busca `pythonw.exe` primeiro em `.venv`/`venv` ao lado do app, depois no `PATH` (ignorando o atalho `\WindowsApps\` da Microsoft Store) e por fim nas pastas padrão do Python.
-
----
-
 ## Arquivos Gerados e Configurações Gerais
 
 Em **Menu (☰) → Configurações Gerais**, você pode ajustar:
