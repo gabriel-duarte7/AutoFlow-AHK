@@ -4,15 +4,15 @@
       "id": "fluxo_1797335425803_1",
       "nome": "Gerar boleto",
       "gatilhoGlobal": "Insert",
-      "gatilhoPause": "",
-      "gatilhoExit": "",
+      "gatilhoPause": "F1",
+      "gatilhoExit": "F3",
       "tabelaId": "",
       "linhaInicial": 1,
       "monitorConfig": {
         "msgPronto": "Pronto! Pressione [Insert] para iniciar.",
         "msgLoopGeral": "Executando loop de automação...",
-        "msgLoopItem": "",
-        "msgFinalizado": "Concluído! Todas as linhas foram finalizadas.",
+        "msgLoopItem": "Processando código {Codigo}",
+        "msgFinalizado": "Concluído! Todas os boletos foram impressos.",
         "modoExibicao": "completo",
         "posicao": "bottom-right",
         "cicloVida": "auto-script",
@@ -232,49 +232,6 @@
           "botaoUsuario": "Space",
           "mensagemBotao": "",
           "sleepValor": 250,
-          "sleepUnidade": "ms"
-        },
-        {
-          "categoria": "clicar",
-          "subtipo": "esquerdo",
-          "nomePersonalizado": "",
-          "titulo": "Clicar — esquerdo",
-          "x": 0,
-          "y": 0,
-          "x2": 0,
-          "y2": 0,
-          "botaoArraste": "esquerdo",
-          "loopBotao": "esquerdo",
-          "loopModo": "cliques",
-          "loopQtdCliques": 10,
-          "loopTempoValor": 5,
-          "loopTempoUnidade": "s",
-          "loopIntervaloMs": 100,
-          "loopJanelaNome": "",
-          "loopJanelaTimeout": 30,
-          "exporNoPainel": true,
-          "labelParametro": "",
-          "texto": "",
-          "colunaTabela": "",
-          "colunasTabela": [],
-          "teclaEntreColunas": "Tab",
-          "tecla": "Enter",
-          "repeticoes": 1,
-          "esperarJanelaAbrir": false,
-          "janelaAbrirNome": "",
-          "janelaAbrirTimeout": 30,
-          "esperarJanelaFechar": false,
-          "janelaFecharNome": "",
-          "janelaFecharTimeout": 30,
-          "esperarJanela": false,
-          "janelaNome": "",
-          "tipoVinculo": "direto",
-          "gatilhoVinculo": "",
-          "comandoVinculo": "",
-          "aguardarBotao": false,
-          "botaoUsuario": "Space",
-          "mensagemBotao": "",
-          "sleepValor": 500,
           "sleepUnidade": "ms"
         },
         {
@@ -664,7 +621,8 @@
           "sleepValor": 250,
           "sleepUnidade": "ms"
         }
-      ]
+      ],
+      "loopContinuo": true
     }
   ],
   "activeFluxoId": "fluxo_1797335425803_1",
@@ -677,6 +635,7 @@
     "keyDelayMs": 25,
     "autoSave": true,
     "hudPadrao": true,
-    "pastaScripts": "C:\\Users\\D8059GD\\Documents\\AutoFlow AHK\\Scripts"
+    "pastaScripts": "C:\\Users\\D8059GD\\Documents\\AutoFlow AHK\\Scripts",
+    "boasVindasVisto": true
   }
 }

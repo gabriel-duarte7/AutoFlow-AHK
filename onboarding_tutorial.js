@@ -1,4 +1,6 @@
 (function () {
+  const STORAGE_KEY_BOAS_VINDAS = "autoflow_boas_vindas_v1";
+
   const style = document.createElement("style");
   style.textContent = `
     @keyframes studioWelcomeIn {
@@ -21,6 +23,7 @@
       position: fixed;
       z-index: 9999;
       width: 370px;
+      max-width: calc(100vw - 32px);
       background: var(--surface, #1b2030);
       border: 1px solid var(--accent, #10b981);
       border-radius: 14px;
@@ -32,11 +35,20 @@
   `;
   document.head.appendChild(style);
 
+  const AUTOFLOW_ICON_SVG = `
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="4" width="6" height="6" rx="1.8"></rect>
+      <rect x="15" y="14" width="6" height="6" rx="1.8"></rect>
+      <path d="M9 7h3a2 2 0 0 1 2 2v6a2 2 0 0 0 2 2h-1"></path>
+      <polyline points="13 15 15 17 13 19"></polyline>
+    </svg>
+  `;
+
   const PASSOS_TUTORIAL = [
     {
       seletor: "#btnHamburgerMenu",
       titulo: "1. Menu Principal (3 Barrinhas)",
-      texto: "Aqui você acessa as Configurações Gerais, alterna entre os temas Claro e Escuro e pode reabrir este tutorial a qualquer momento.",
+      texto: "Aqui você acessa as Configurações Gerais, abre a pasta dos scripts, alterna entre os temas Claro e Escuro e pode reabrir este tutorial a qualquer momento.",
       video: ""
     },
     {
@@ -67,9 +79,72 @@
 
   let passoAtual = 0;
   let _esperaNovoFluxoTimer = null;
+  let _boasVindasVerificadas = false;
 
-  window.verificarBoasVindas = function () {
-    if (localStorage.getItem("autoflow_boas_vindas_v1") === "1") return;
+  async function jaViuBoasVindas() {
+    try {
+      if (localStorage.getItem(STORAGE_KEY_BOAS_VINDAS) === "1") {
+        return true;
+      }
+    } catch (_) {}
+
+    if (typeof state !== "undefined" && state?.appSettings?.boasVindasVisto === true) {
+      try { localStorage.setItem(STORAGE_KEY_BOAS_VINDAS, "1"); } catch (_) {}
+      return true;
+    }
+
+    if (window.pywebview?.api?.carregar_estado) {
+      try {
+        const cfg = await window.pywebview.api.carregar_estado();
+        if (cfg?.appSettings?.boasVindasVisto === true) {
+          if (typeof state !== "undefined" && state?.appSettings) {
+            state.appSettings.boasVindasVisto = true;
+          }
+          try { localStorage.setItem(STORAGE_KEY_BOAS_VINDAS, "1"); } catch (_) {}
+          return true;
+        }
+      } catch (_) {}
+    }
+
+    return false;
+  }
+
+  async function registrarBoasVindasVistas() {
+    try {
+      localStorage.setItem(STORAGE_KEY_BOAS_VINDAS, "1");
+    } catch (_) {}
+
+    if (typeof state !== "undefined" && state?.appSettings) {
+      state.appSettings.boasVindasVisto = true;
+    }
+
+    if (typeof persistirEstado === "function") {
+      try {
+        await persistirEstado();
+        return;
+      } catch (_) {}
+    }
+
+    if (window.pywebview?.api?.carregar_estado && window.pywebview?.api?.salvar_estado) {
+      try {
+        const atual = await window.pywebview.api.carregar_estado();
+        atual.appSettings = { ...(atual.appSettings || {}), boasVindasVisto: true };
+        await window.pywebview.api.salvar_estado({
+          fluxos: atual.fluxos || [],
+          activeFluxoId: atual.activeFluxoId || null,
+          tabelasSalvas: atual.tabelasSalvas || [],
+          appSettings: atual.appSettings
+        });
+      } catch (_) {}
+    }
+  }
+
+  window.verificarBoasVindas = async function () {
+    if (_boasVindasVerificadas || document.getElementById("welcome-overlay")) return;
+    _boasVindasVerificadas = true;
+
+    const jaViu = await jaViuBoasVindas();
+    if (jaViu) return;
 
     const overlay = document.createElement("div");
     overlay.id = "welcome-overlay";
@@ -81,7 +156,9 @@
           <span class="section-title">Bem-vindo ao AutoFlow AHK</span>
         </div>
         <div class="modal-body" style="align-items:center; gap:14px;">
-          <div class="brand-badge" style="width:48px; height:48px; border-radius:14px;">AF</div>
+          <div class="brand-badge" style="width:48px; height:48px; border-radius:14px;">
+            ${AUTOFLOW_ICON_SVG}
+          </div>
           <p style="color:var(--text-secondary); line-height:1.5;">
             Monte automações visuais com WinSpy integrado, vincule planilhas CSV e acompanhe tudo pelo Monitor HTML flutuante.
           </p>
@@ -94,12 +171,21 @@
     `;
     document.body.appendChild(overlay);
 
-    const fechar = (abrirTut) => {
-      localStorage.setItem("autoflow_boas_vindas_v1", "1");
+    const fechar = async (abrirTut) => {
+      document.removeEventListener("keydown", onEscWelcome);
       overlay.remove();
+      await registrarBoasVindasVistas();
       if (abrirTut) window.iniciarTutorial();
     };
 
+    const onEscWelcome = (e) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        fechar(false);
+      }
+    };
+
+    document.addEventListener("keydown", onEscWelcome);
     document.getElementById("btnWelcomeTutorial").onclick = () => fechar(true);
     document.getElementById("btnWelcomePular").onclick = () => fechar(false);
   };
@@ -251,7 +337,17 @@
     document.getElementById("tutorial-tooltip")?.remove();
   }
 
-  window.addEventListener("DOMContentLoaded", () => {
-    setTimeout(window.verificarBoasVindas, 300);
-  });
+  function agendarVerificacaoBoasVindas() {
+    let tentativas = 0;
+    const poll = setInterval(() => {
+      tentativas++;
+      if (window.pywebview?.api || tentativas >= 20) {
+        clearInterval(poll);
+        window.verificarBoasVindas();
+      }
+    }, 100);
+  }
+
+  window.addEventListener("pywebviewready", agendarVerificacaoBoasVindas);
+  window.addEventListener("DOMContentLoaded", agendarVerificacaoBoasVindas);
 })();

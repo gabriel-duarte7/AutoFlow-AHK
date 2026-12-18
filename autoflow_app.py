@@ -1,6 +1,8 @@
 import ctypes
 import ctypes.wintypes
 import csv
+import inspect
+import io
 import json
 import os
 import subprocess
@@ -9,6 +11,7 @@ import threading
 import time
 import tkinter as tk
 import webview
+from ctypes import wintypes
 from monitor_generator import gerar_monitor_fluxo
 
 try:
@@ -19,7 +22,13 @@ except Exception:
     except Exception:
         pass
 
+try:
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("AutoFlow.AHK.Studio")
+except Exception:
+    pass
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ICON_PATH = os.path.join(BASE_DIR, "icone.ico")
 DATA_DIR = os.path.join(BASE_DIR, "autoflow_data")
 DEFAULT_SCRIPTS_DIR = os.path.join(BASE_DIR, "Scripts")
 ESTADO_PATH = os.path.join(DATA_DIR, "estado.json")
@@ -48,11 +57,146 @@ MAPA_TECLAS_AHK = {
     "RIGHT": "Right",
 }
 
+_USER32_CONFIGURADO = False
+_ENUM_WINDOWS_PROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+
+def _configurar_user32():
+    global _USER32_CONFIGURADO
+    if _USER32_CONFIGURADO:
+        return ctypes.windll.user32
+    user32 = ctypes.windll.user32
+    user32.WindowFromPoint.argtypes = [wintypes.POINT]
+    user32.WindowFromPoint.restype = wintypes.HWND
+    user32.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
+    user32.GetAncestor.restype = wintypes.HWND
+    user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    user32.GetWindowTextLengthW.restype = ctypes.c_int
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.IsWindowVisible.restype = wintypes.BOOL
+    user32.EnumWindows.argtypes = [_ENUM_WINDOWS_PROC, wintypes.LPARAM]
+    user32.EnumWindows.restype = wintypes.BOOL
+    user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+    user32.FindWindowW.restype = wintypes.HWND
+    user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.ShowWindow.restype = wintypes.BOOL
+    user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+    user32.SetForegroundWindow.restype = wintypes.BOOL
+    user32.BringWindowToTop.argtypes = [wintypes.HWND]
+    user32.BringWindowToTop.restype = wintypes.BOOL
+    user32.GetParent.argtypes = [wintypes.HWND]
+    user32.GetParent.restype = wintypes.HWND
+    user32.SetWindowPos.argtypes = [
+        wintypes.HWND,
+        wintypes.HWND,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_int,
+        wintypes.UINT,
+    ]
+    user32.SetWindowPos.restype = wintypes.BOOL
+    user32.LoadImageW.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_wchar_p,
+        ctypes.c_uint,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_uint,
+    ]
+    user32.LoadImageW.restype = ctypes.c_void_p
+    user32.SendMessageW.argtypes = [
+        wintypes.HWND,
+        ctypes.c_uint,
+        ctypes.c_size_t,
+        ctypes.c_void_p,
+    ]
+    user32.SendMessageW.restype = ctypes.c_ssize_t
+    _USER32_CONFIGURADO = True
+    return user32
+
+
+def _to_int(valor, padrao: int) -> int:
+    if valor is None or (isinstance(valor, str) and not valor.strip()):
+        return padrao
+    try:
+        return int(float(valor))
+    except (ValueError, TypeError):
+        return padrao
+
+
+def _to_float(valor, padrao: float) -> float:
+    if valor is None or (isinstance(valor, str) and not valor.strip()):
+        return padrao
+    try:
+        return float(valor)
+    except (ValueError, TypeError):
+        return padrao
+
+
+def _separar_teclas(tecla_str: str):
+    if not tecla_str:
+        return []
+    s = str(tecla_str).strip()
+    if not s:
+        return []
+    if s == "+":
+        return ["+"]
+    if " + " in s:
+        return [p.strip() for p in s.split(" + ") if p.strip()]
+    partes = [p.strip() for p in s.split("+") if p.strip()]
+    if s.endswith("+") and (not partes or partes[-1].upper() in ("CTRL", "ALT", "SHIFT")):
+        partes.append("+")
+    return partes
+
+
+def detectar_alvo_no_ponto(x, y):
+    info = {"elemento": "", "tipo": "", "janela": ""}
+
+    # 1) Opcional: nome do botão/campo via UI Automation (se instalado)
+    co_init_hr = None
+    try:
+        ctypes.windll.ole32.CoInitialize.argtypes = [ctypes.c_void_p]
+        ctypes.windll.ole32.CoInitialize.restype = ctypes.c_long
+        co_init_hr = ctypes.windll.ole32.CoInitialize(None)
+        import uiautomation as auto
+        ctrl = auto.ControlFromPoint(int(x), int(y))
+        if ctrl:
+            info["elemento"] = (ctrl.Name or "").strip()
+            info["tipo"] = (ctrl.ControlTypeName or "").replace("Control", "").strip()
+    except Exception:
+        pass
+    finally:
+        if co_init_hr in (0, 1):
+            try:
+                ctypes.windll.ole32.CoUninitialize()
+            except Exception:
+                pass
+
+    # 2) Fallback nativo do Windows: título da janela sob o cursor
+    try:
+        user32 = _configurar_user32()
+        hwnd = user32.WindowFromPoint(wintypes.POINT(int(x), int(y)))
+        if hwnd:
+            root = user32.GetAncestor(hwnd, 2)  # GA_ROOT = 2
+            alvo = root or hwnd
+            tam = user32.GetWindowTextLengthW(alvo)
+            if tam > 0:
+                buf = ctypes.create_unicode_buffer(tam + 1)
+                user32.GetWindowTextW(alvo, buf, tam + 1)
+                info["janela"] = buf.value.strip()
+    except Exception:
+        pass
+
+    return info
+
 
 def normalizar_hotkey_ahk(tecla_str: str) -> str:
-    if not tecla_str:
+    partes = _separar_teclas(tecla_str)
+    if not partes:
         return "Insert"
-    partes = [p.strip() for p in tecla_str.split("+") if p.strip()]
     mods = ""
     principal = ""
     for p in partes:
@@ -69,9 +213,9 @@ def normalizar_hotkey_ahk(tecla_str: str) -> str:
 
 
 def normalizar_send_ahk(tecla_str: str) -> str:
-    if not tecla_str:
+    partes = _separar_teclas(tecla_str)
+    if not partes:
         return "{Enter}"
-    partes = [p.strip() for p in tecla_str.split("+") if p.strip()]
     mods = ""
     principal = ""
     for p in partes:
@@ -91,6 +235,21 @@ def normalizar_send_ahk(tecla_str: str) -> str:
     return f"{mods}{principal}"
 
 
+def extrair_tecla_unica_ahk(tecla_str: str) -> str:
+    partes = _separar_teclas(tecla_str)
+    if not partes:
+        return "Space"
+    principal = ""
+    ultimo_mod = ""
+    for p in partes:
+        up = p.upper()
+        if up in ("CTRL", "ALT", "SHIFT"):
+            ultimo_mod = up.capitalize()
+        else:
+            principal = MAPA_TECLAS_AHK.get(up, p.lower() if len(p) == 1 else p)
+    return principal or ultimo_mod or "Space"
+
+
 def escapar_ahk_str(texto: str) -> str:
     if texto is None:
         return ""
@@ -102,41 +261,38 @@ def escapar_ahk_str(texto: str) -> str:
 
 
 def obter_titulo_janela_no_ponto(x: int, y: int) -> str:
-    pt = ctypes.wintypes.POINT(int(x), int(y))
-    hwnd = ctypes.windll.user32.WindowFromPoint(pt)
+    user32 = _configurar_user32()
+    pt = wintypes.POINT(int(x), int(y))
+    hwnd = user32.WindowFromPoint(pt)
     if not hwnd:
         return ""
-    root_hwnd = ctypes.windll.user32.GetAncestor(hwnd, 2)
+    root_hwnd = user32.GetAncestor(hwnd, 2)
     if root_hwnd:
         hwnd = root_hwnd
-    length = ctypes.windll.user32.GetWindowTextLengthW(hwnd)
+    length = user32.GetWindowTextLengthW(hwnd)
     if length <= 0:
         return ""
     buff = ctypes.create_unicode_buffer(length + 1)
-    ctypes.windll.user32.GetWindowTextW(hwnd, buff, length + 1)
+    user32.GetWindowTextW(hwnd, buff, length + 1)
     return buff.value.strip()
 
 
 def listar_janelas_abertas():
     janelas = []
-    EnumWindows = ctypes.windll.user32.EnumWindows
-    EnumWindowsProc = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int))
-    GetWindowText = ctypes.windll.user32.GetWindowTextW
-    GetWindowTextLength = ctypes.windll.user32.GetWindowTextLengthW
-    IsWindowVisible = ctypes.windll.user32.IsWindowVisible
+    user32 = _configurar_user32()
 
     def foreach_window(hwnd, lParam):
-        if IsWindowVisible(hwnd):
-            length = GetWindowTextLength(hwnd)
+        if user32.IsWindowVisible(hwnd):
+            length = user32.GetWindowTextLengthW(hwnd)
             if length > 0:
                 buff = ctypes.create_unicode_buffer(length + 1)
-                GetWindowText(hwnd, buff, length + 1)
+                user32.GetWindowTextW(hwnd, buff, length + 1)
                 titulo = buff.value.strip()
                 if titulo and titulo not in ("Program Manager", "AutoFlow AHK", APP_WINDOW_TITLE):
                     janelas.append({"titulo": titulo})
         return True
 
-    EnumWindows(EnumWindowsProc(foreach_window), 0)
+    user32.EnumWindows(_ENUM_WINDOWS_PROC(foreach_window), 0)
     vistos = set()
     unicas = []
     for j in janelas:
@@ -159,11 +315,11 @@ def ler_csv_inteligente(caminho: str):
     if conteudo is None:
         raise ValueError("Não foi possível decodificar o arquivo CSV.")
 
-    linhas_raw = [l for l in conteudo.splitlines() if l.strip()]
-    if not linhas_raw:
+    linhas_amostra = [l for l in conteudo.splitlines() if l.strip()][:10]
+    if not linhas_amostra:
         return [], []
 
-    amostra = "\n".join(linhas_raw[:10])
+    amostra = "\n".join(linhas_amostra)
     if amostra.count(";") >= amostra.count(",") and amostra.count(";") >= amostra.count("\t"):
         delimitador = ";"
     elif amostra.count("\t") > amostra.count(","):
@@ -171,8 +327,8 @@ def ler_csv_inteligente(caminho: str):
     else:
         delimitador = ","
 
-    reader = csv.reader(linhas_raw, delimiter=delimitador)
-    todas = list(reader)
+    reader = csv.reader(io.StringIO(conteudo, newline=""), delimiter=delimitador)
+    todas = [row for row in reader if any(cell.strip() for cell in row)]
     if not todas:
         return [], []
 
@@ -190,8 +346,6 @@ def ler_csv_inteligente(caminho: str):
 
     registros = []
     for row in todas[1:]:
-        if not any(cell.strip() for cell in row):
-            continue
         item = {}
         for i, col in enumerate(colunas):
             item[col] = row[i].strip() if i < len(row) else ""
@@ -203,9 +357,10 @@ def ler_csv_inteligente(caminho: str):
 def _ativar_overlay_winspy(root, x: int, y: int, w: int, h: int):
     root.update_idletasks()
     try:
-        hwnd = ctypes.windll.user32.GetParent(root.winfo_id()) or root.winfo_id()
-        ctypes.windll.user32.SetWindowPos(hwnd, -1, int(x), int(y), int(w), int(h), 0x0040)
-        ctypes.windll.user32.SetForegroundWindow(hwnd)
+        user32 = _configurar_user32()
+        hwnd = user32.GetParent(root.winfo_id()) or root.winfo_id()
+        user32.SetWindowPos(hwnd, wintypes.HWND(-1), int(x), int(y), int(w), int(h), 0x0040)
+        user32.SetForegroundWindow(hwnd)
     except Exception:
         pass
     try:
@@ -217,6 +372,11 @@ def _ativar_overlay_winspy(root, x: int, y: int, w: int, h: int):
 
 def executar_winspy_cli(modo: str):
     """Executa o WinSpy na thread principal de um subprocesso dedicado."""
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
     vx = ctypes.windll.user32.GetSystemMetrics(76)
     vy = ctypes.windll.user32.GetSystemMetrics(77)
     vw = ctypes.windll.user32.GetSystemMetrics(78)
@@ -254,9 +414,17 @@ def executar_winspy_cli(modo: str):
             lbl.config(text=f"⌖ Posição: X = {ev.x_root}, Y = {ev.y_root}  (Clique para confirmar)")
 
         def on_click(ev):
+            x, y = int(ev.x_root), int(ev.y_root)
             resultado["ok"] = True
-            resultado["x"] = int(ev.x_root)
-            resultado["y"] = int(ev.y_root)
+            resultado["x"] = x
+            resultado["y"] = y
+            root.withdraw()
+            hud.withdraw()
+            root.update()
+            time.sleep(0.10)
+            alvo = detectar_alvo_no_ponto(x, y)
+            resultado["elemento"] = alvo.get("elemento", "")
+            resultado["janela"] = alvo.get("janela", "")
             root.destroy()
 
         root.bind("<Motion>", on_motion)
@@ -264,8 +432,9 @@ def executar_winspy_cli(modo: str):
         root.bind("<Escape>", lambda e: root.destroy())
         hud.bind("<Escape>", lambda e: root.destroy())
         _ativar_overlay_winspy(root, vx, vy, vw, vh)
+        hud.lift()
         root.mainloop()
-        print(json.dumps(resultado, ensure_ascii=False))
+        print(json.dumps(resultado, ensure_ascii=True))
         return
 
     if modo == "area":
@@ -325,11 +494,19 @@ def executar_winspy_cli(modo: str):
         def on_release(ev):
             if not drag_state["dragging"]:
                 return
+            x1, y1 = drag_state["x1"], drag_state["y1"]
             resultado["ok"] = True
-            resultado["x"] = drag_state["x1"]
-            resultado["y"] = drag_state["y1"]
+            resultado["x"] = x1
+            resultado["y"] = y1
             resultado["x2"] = int(ev.x_root)
             resultado["y2"] = int(ev.y_root)
+            root.withdraw()
+            hud.withdraw()
+            root.update()
+            time.sleep(0.10)
+            alvo = detectar_alvo_no_ponto(x1, y1)
+            resultado["elemento"] = alvo.get("elemento", "")
+            resultado["janela"] = alvo.get("janela", "")
             root.destroy()
 
         canvas.bind("<ButtonPress-1>", on_press)
@@ -338,8 +515,9 @@ def executar_winspy_cli(modo: str):
         root.bind("<Escape>", lambda e: root.destroy())
         hud.bind("<Escape>", lambda e: root.destroy())
         _ativar_overlay_winspy(root, vx, vy, vw, vh)
+        hud.lift()
         root.mainloop()
-        print(json.dumps(resultado, ensure_ascii=False))
+        print(json.dumps(resultado, ensure_ascii=True))
         return
 
     if modo == "janela":
@@ -381,6 +559,7 @@ def executar_winspy_cli(modo: str):
             titulo_sob = obter_titulo_janela_no_ponto(ev.x_root, ev.y_root)
             root.deiconify()
             _ativar_overlay_winspy(root, vx, vy, vw, vh)
+            hud.lift()
             if titulo_sob:
                 lbl.config(text=f'⌖ Janela: "{titulo_sob}"  (Clique para confirmar)')
             else:
@@ -403,8 +582,9 @@ def executar_winspy_cli(modo: str):
         root.bind("<Escape>", lambda e: root.destroy())
         hud.bind("<Escape>", lambda e: root.destroy())
         _ativar_overlay_winspy(root, vx, vy, vw, vh)
+        hud.lift()
         root.mainloop()
-        print(json.dumps(resultado, ensure_ascii=False))
+        print(json.dumps(resultado, ensure_ascii=True))
 
 
 class AutoFlowAPI:
@@ -417,6 +597,29 @@ class AutoFlowAPI:
     def set_window(self, window):
         self._window = window
 
+    def _aplicar_icone_janela(self, hwnd=None):
+        if not os.path.exists(ICON_PATH):
+            return
+        try:
+            if self._window is not None and getattr(self._window, "native", None) is not None:
+                import System.Drawing
+                self._window.native.Icon = System.Drawing.Icon(ICON_PATH)
+        except Exception:
+            pass
+        try:
+            user32 = _configurar_user32()
+            if not hwnd:
+                hwnd = user32.FindWindowW(None, APP_WINDOW_TITLE)
+            if hwnd:
+                hicon_big = user32.LoadImageW(None, ICON_PATH, 1, 32, 32, 0x0010)
+                hicon_small = user32.LoadImageW(None, ICON_PATH, 1, 16, 16, 0x0010)
+                if hicon_big:
+                    user32.SendMessageW(hwnd, 0x0080, 1, hicon_big)
+                if hicon_small:
+                    user32.SendMessageW(hwnd, 0x0080, 0, hicon_small)
+        except Exception:
+            pass
+
     def ao_mostrar_janela(self):
         if self._window is not None:
             try:
@@ -424,17 +627,20 @@ class AutoFlowAPI:
             except Exception:
                 pass
         try:
-            hwnd = ctypes.windll.user32.FindWindowW(None, APP_WINDOW_TITLE)
+            user32 = _configurar_user32()
+            hwnd = user32.FindWindowW(None, APP_WINDOW_TITLE)
             if hwnd:
-                ctypes.windll.user32.ShowWindow(hwnd, 3)  # SW_MAXIMIZE
+                self._aplicar_icone_janela(hwnd)
+                user32.ShowWindow(hwnd, 3)  # SW_MAXIMIZE
         except Exception:
             pass
 
     def _minimizar_para_captura(self):
         try:
-            hwnd = ctypes.windll.user32.FindWindowW(None, APP_WINDOW_TITLE)
+            user32 = _configurar_user32()
+            hwnd = user32.FindWindowW(None, APP_WINDOW_TITLE)
             if hwnd:
-                ctypes.windll.user32.ShowWindow(hwnd, 6)  # SW_MINIMIZE
+                user32.ShowWindow(hwnd, 6)  # SW_MINIMIZE
         except Exception:
             pass
         if self._window is not None:
@@ -451,11 +657,13 @@ class AutoFlowAPI:
             except Exception:
                 pass
         try:
-            hwnd = ctypes.windll.user32.FindWindowW(None, APP_WINDOW_TITLE)
+            user32 = _configurar_user32()
+            hwnd = user32.FindWindowW(None, APP_WINDOW_TITLE)
             if hwnd:
-                ctypes.windll.user32.ShowWindow(hwnd, 3)  # SW_MAXIMIZE
-                ctypes.windll.user32.SetForegroundWindow(hwnd)
-                ctypes.windll.user32.BringWindowToTop(hwnd)
+                self._aplicar_icone_janela(hwnd)
+                user32.ShowWindow(hwnd, 3)  # SW_MAXIMIZE
+                user32.SetForegroundWindow(hwnd)
+                user32.BringWindowToTop(hwnd)
         except Exception:
             pass
 
@@ -497,18 +705,26 @@ class AutoFlowAPI:
         }
         if os.path.exists(ESTADO_PATH):
             try:
-                with open(ESTADO_PATH, "r", encoding="utf-8") as f:
+                with open(ESTADO_PATH, "r", encoding="utf-8-sig") as f:
                     salvo = json.load(f)
-                if "appSettings" in salvo:
-                    dados["appSettings"].update(salvo.pop("appSettings"))
-                dados.update(salvo)
+                if isinstance(salvo, dict):
+                    if isinstance(salvo.get("appSettings"), dict):
+                        dados["appSettings"].update(salvo.pop("appSettings"))
+                    elif "appSettings" in salvo:
+                        salvo.pop("appSettings")
+                    dados.update(salvo)
             except Exception:
                 pass
 
         if not dados["appSettings"].get("pastaScripts"):
             dados["appSettings"]["pastaScripts"] = DEFAULT_SCRIPTS_DIR
 
-        os.makedirs(dados["appSettings"]["pastaScripts"], exist_ok=True)
+        try:
+            os.makedirs(dados["appSettings"]["pastaScripts"], exist_ok=True)
+        except OSError:
+            dados["appSettings"]["pastaScripts"] = DEFAULT_SCRIPTS_DIR
+            os.makedirs(DEFAULT_SCRIPTS_DIR, exist_ok=True)
+
         dados["janelas"] = listar_janelas_abertas()
         dados["pastaScriptsPadrao"] = DEFAULT_SCRIPTS_DIR
         self._has_unsaved_changes = False
@@ -517,7 +733,10 @@ class AutoFlowAPI:
     def salvar_estado(self, payload):
         try:
             pasta_scripts = (payload.get("appSettings") or {}).get("pastaScripts") or DEFAULT_SCRIPTS_DIR
-            os.makedirs(pasta_scripts, exist_ok=True)
+            try:
+                os.makedirs(pasta_scripts, exist_ok=True)
+            except OSError:
+                pass
             tmp_path = ESTADO_PATH + ".tmp"
             with open(tmp_path, "w", encoding="utf-8") as f:
                 json.dump(payload, f, ensure_ascii=False, indent=2)
@@ -561,7 +780,7 @@ class AutoFlowAPI:
         if not os.path.exists(STATUS_VIVO_PATH):
             return {}
         try:
-            with open(STATUS_VIVO_PATH, "r", encoding="utf-8") as f:
+            with open(STATUS_VIVO_PATH, "r", encoding="utf-8-sig") as f:
                 return json.load(f)
         except Exception:
             return {}
@@ -602,12 +821,21 @@ class AutoFlowAPI:
     def _executar_winspy_subprocesso(self, flag: str, fallback: dict):
         self._minimizar_para_captura()
         try:
+            env = os.environ.copy()
+            env["PYTHONIOENCODING"] = "utf-8"
+            cmd = (
+                [sys.executable, flag]
+                if getattr(sys, "frozen", False)
+                else [sys.executable, os.path.abspath(__file__), flag]
+            )
             proc = subprocess.run(
-                [sys.executable, os.path.abspath(__file__), flag],
+                cmd,
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
+                env=env,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
             linhas = [l.strip() for l in (proc.stdout or "").splitlines() if l.strip()]
             if linhas:
@@ -668,20 +896,30 @@ class AutoFlowAPI:
 
     def gerar_modelo_ahk(self, fluxo, registros, modo="gerar", app_settings=None):
         app_settings = app_settings or {}
-        mouse_delay = int(app_settings.get("mouseDelayMs", 25))
-        key_delay = int(app_settings.get("keyDelayMs", 25))
+        mouse_delay = max(0, _to_int(app_settings.get("mouseDelayMs"), 25))
+        key_delay = max(0, _to_int(app_settings.get("keyDelayMs"), 25))
 
         pasta_destino, nome_limpo, caminho_html, caminho_status_local = self._gerar_arquivos_monitor_fluxo(
             fluxo, app_settings
         )
 
-        hk_inicio = normalizar_hotkey_ahk(fluxo.get("gatilhoGlobal", "Insert"))
-        hk_pause = normalizar_hotkey_ahk(fluxo.get("gatilhoPause", "")) if fluxo.get("gatilhoPause") else ""
-        hk_exit = normalizar_hotkey_ahk(fluxo.get("gatilhoExit", "")) if fluxo.get("gatilhoExit") else ""
+        raw_inicio = (fluxo.get("gatilhoGlobal") or "Insert").strip()
+        raw_pause = (fluxo.get("gatilhoPause") or "").strip()
+        raw_exit = (fluxo.get("gatilhoExit") or "").strip()
 
-        linha_inicial = max(1, int(fluxo.get("linhaInicial", 1) or 1))
+        hk_inicio = normalizar_hotkey_ahk(raw_inicio)
+        hk_pause = normalizar_hotkey_ahk(raw_pause) if raw_pause else ""
+        hk_exit = normalizar_hotkey_ahk(raw_exit) if raw_exit else ""
+
+        if modo == "testar" and not hk_exit:
+            return {"ok": False, "erro": "Selecione uma tecla para Encerrar antes de testar o script."}
+
+        linha_inicial = max(1, _to_int(fluxo.get("linhaInicial"), 1))
+        loop_continuo = bool(fluxo.get("loopContinuo", True))
         registros_all = registros or []
         registros_ativos = registros_all[linha_inicial - 1 :] if registros_all else []
+        if registros_ativos and not loop_continuo:
+            registros_ativos = registros_ativos[:1]
         tem_tabela = len(registros_all) > 0
 
         mon = fluxo.get("monitorConfig") or {}
@@ -697,6 +935,9 @@ class AutoFlowAPI:
         status_path_vivo = escapar_ahk_str(STATUS_VIVO_PATH)
         status_path_local = escapar_ahk_str(caminho_status_local)
         html_path_ahk = escapar_ahk_str(caminho_html)
+        monitor_win_title = escapar_ahk_str(f"{fluxo.get('nome', 'Automação')} - Monitor")
+
+        total_inicial = len(registros_ativos) if tem_tabela else (0 if loop_continuo else 1)
 
         linhas = [
             "#Requires AutoHotkey v2.0",
@@ -710,13 +951,16 @@ class AutoFlowAPI:
             f'StatusFileVivo := "{status_path_vivo}"',
             f'StatusFileLocal := "{status_path_local}"',
             f'MonitorHtmlPath := "{html_path_ahk}"',
+            f'MonitorWinTitle := "{monitor_win_title}"',
             "global MonitorPID := 0",
             "",
             "GravarArquivoJson(caminho, json) {",
             "    try {",
-            "        if FileExist(caminho)",
-            "            FileDelete(caminho)",
-            '        FileAppend(json, caminho, "UTF-8")',
+            '        tmp := caminho ".tmp"',
+            "        if FileExist(tmp)",
+            "            FileDelete(tmp)",
+            '        FileAppend(json, tmp, "UTF-8-RAW")',
+            "        FileMove(tmp, caminho, 1)",
             "    }",
             "}",
             "",
@@ -733,6 +977,7 @@ class AutoFlowAPI:
             '    s := StrReplace(s, \'"\', \'\\"\')',
             '    s := StrReplace(s, "`n", " ")',
             '    s := StrReplace(s, "`r", "")',
+            '    s := StrReplace(s, "`t", " ")',
             "    return s",
             "}",
             "",
@@ -740,7 +985,11 @@ class AutoFlowAPI:
             "    global MonitorHtmlPath, MonitorPID",
             '    if !FileExist(MonitorHtmlPath)',
             "        return",
-            '    url := "file:///" StrReplace(MonitorHtmlPath, "\\", "/")',
+            '    url := StrReplace(MonitorHtmlPath, "\\", "/")',
+            '    url := StrReplace(url, "%", "%25")',
+            '    url := StrReplace(url, "#", "%23")',
+            '    url := StrReplace(url, " ", "%20")',
+            '    url := "file:///" url',
             "    w := 340, h := 215",
             '    posX := A_ScreenWidth - w - 20',
             '    posY := A_ScreenHeight - h - 60',
@@ -755,25 +1004,30 @@ class AutoFlowAPI:
 
         linhas.extend([
             "    try {",
-            '        Run(\'msedge.exe --app="\' url \'" --window-size=\' w \',\' h \' --window-position=\' posX \',\' posY, , , &MonitorPID)',
+            '        Run(\'msedge.exe --new-window --app="\' url \'" --window-size=\' w \',\' h \' --window-position=\' posX \',\' posY, , , &MonitorPID)',
             "    } catch {",
             "        try Run(MonitorHtmlPath)",
             "    }",
             "}",
             "",
             "FecharMonitorHtml(*) {",
-            "    global StatusFileVivo, StatusFileLocal, MonitorPID",
+            "    global StatusFileVivo, StatusFileLocal, MonitorPID, MonitorWinTitle",
             '    jsonFechar := \'{"estado":"FECHAR","script_aberto":false}\'',
             "    GravarArquivoJson(StatusFileVivo, jsonFechar)",
             "    GravarArquivoJson(StatusFileLocal, jsonFechar)",
+            '    if (MonitorWinTitle != "" && WinExist(MonitorWinTitle))',
+            "        try WinClose(MonitorWinTitle)",
             "    if (MonitorPID && ProcessExist(MonitorPID))",
             "        try ProcessClose(MonitorPID)",
             "}",
             "",
             "ColarTextoSeguro(txt) {",
+            "    txt := String(txt)",
+            '    if (txt = "")',
+            "        return",
             "    ClipSaved := ClipboardAll()",
             '    A_Clipboard := ""',
-            "    A_Clipboard := String(txt)",
+            "    A_Clipboard := txt",
             "    if !ClipWait(2) {",
             "        A_Clipboard := ClipSaved",
             '        ClipSaved := ""',
@@ -786,7 +1040,7 @@ class AutoFlowAPI:
             '    ClipSaved := ""',
             "}",
             "",
-            f'AtualizarStatus("PRONTO", "{msg_pronto}", "Aguardando gatilho...", 0, {len(registros_ativos) if tem_tabela else 1}, "Início")',
+            f'AtualizarStatus("PRONTO", "{msg_pronto}", "Aguardando gatilho...", 0, {total_inicial}, "Início")',
         ])
 
         if exibir_hud and ciclo_vida != "disabled":
@@ -797,13 +1051,18 @@ class AutoFlowAPI:
         linhas.append("")
 
         if hk_pause:
-            linhas.append(f"{hk_pause}::Pause(-1)")
+            linhas.append(f"${hk_pause}::Pause(-1)")
         if hk_exit:
-            linhas.append(f"{hk_exit}::ExitApp()")
+            linhas.extend([
+                f"${hk_exit}:: {{",
+                "    FecharMonitorHtml()",
+                "    ExitApp()",
+                "}",
+            ])
         if hk_pause or hk_exit:
             linhas.append("")
 
-        linhas.append(f"{hk_inicio}:: {{")
+        linhas.append(f"${hk_inicio}:: {{")
 
         if tem_tabela:
             if not registros_ativos:
@@ -829,6 +1088,15 @@ class AutoFlowAPI:
             linhas.append('            textoItem := StrReplace(textoItem, "{" colNome "}", colVal)')
             linhas.append("        }")
             indent = "        "
+        elif loop_continuo:
+            linhas.append("    TotalItens := 0")
+            linhas.append("    idx := 0")
+            linhas.append("    item := Map()")
+            linhas.append("    Loop {")
+            linhas.append("        idx := A_Index")
+            linhas.append(f'        textoBase := "{msg_loop_item}"')
+            linhas.append('        textoItem := (textoBase != "" ? textoBase . " • Ciclo #" . idx : "Ciclo #" . idx)')
+            indent = "        "
         else:
             linhas.append("    TotalItens := 1")
             linhas.append("    idx := 1")
@@ -848,7 +1116,10 @@ class AutoFlowAPI:
             win_abrir = escapar_ahk_str(
                 p.get("janelaAbrirNome") or (p.get("janelaNome") if p.get("esperarJanela") else "") or ""
             )
-            to_abrir = int(p.get("janelaAbrirTimeout") or p.get("janelaTimeout") or 30)
+            raw_to_abrir = p.get("janelaAbrirTimeout")
+            if raw_to_abrir is None or (isinstance(raw_to_abrir, str) and not raw_to_abrir.strip()):
+                raw_to_abrir = p.get("janelaTimeout")
+            to_abrir = max(0, _to_int(raw_to_abrir, 30))
             if esp_abrir and win_abrir:
                 if to_abrir > 0:
                     linhas.append(f'{indent}WinWait("{win_abrir}", , {to_abrir})')
@@ -859,7 +1130,7 @@ class AutoFlowAPI:
             sub = p.get("subtipo", "")
 
             if cat == "clicar":
-                x, y = int(p.get("x", 0)), int(p.get("y", 0))
+                x, y = _to_int(p.get("x"), 0), _to_int(p.get("y"), 0)
                 if sub == "esquerdo":
                     linhas.append(f'{indent}Click({x}, {y})')
                 elif sub == "direito":
@@ -867,7 +1138,7 @@ class AutoFlowAPI:
                 elif sub == "duplo":
                     linhas.append(f'{indent}Click({x}, {y}, 2)')
                 elif sub == "arrastar":
-                    x2, y2 = int(p.get("x2", 0)), int(p.get("y2", 0))
+                    x2, y2 = _to_int(p.get("x2"), 0), _to_int(p.get("y2"), 0)
                     btn = "Right" if p.get("botaoArraste") == "direito" else "Left"
                     linhas.append(f'{indent}MouseClickDrag("{btn}", {x}, {y}, {x2}, {y2})')
                 elif sub == "loop":
@@ -878,16 +1149,16 @@ class AutoFlowAPI:
                         if p.get("loopBotao") == "duplo"
                         else '"Left"'
                     )
-                    interv = max(1, int(p.get("loopIntervaloMs", 100)))
+                    interv = max(1, _to_int(p.get("loopIntervaloMs"), 100))
                     modo_lp = p.get("loopModo", "cliques")
                     if modo_lp == "cliques":
-                        qtd = max(1, int(p.get("loopQtdCliques", 10)))
+                        qtd = max(1, _to_int(p.get("loopQtdCliques"), 10))
                         linhas.append(f"{indent}Loop {qtd} {{")
                         linhas.append(f"{indent}    Click({x}, {y}, {btn_lp})")
                         linhas.append(f"{indent}    Sleep({interv})")
                         linhas.append(f"{indent}}}")
                     elif modo_lp == "tempo":
-                        t_val = float(p.get("loopTempoValor", 5))
+                        t_val = max(0.0, _to_float(p.get("loopTempoValor"), 5.0))
                         t_ms = int(t_val * 1000) if p.get("loopTempoUnidade") == "s" else int(t_val)
                         linhas.append(f"{indent}FimLoop := A_TickCount + {t_ms}")
                         linhas.append(f"{indent}while (A_TickCount < FimLoop) {{")
@@ -896,15 +1167,16 @@ class AutoFlowAPI:
                         linhas.append(f"{indent}}}")
                     elif modo_lp == "janela":
                         w_lp = escapar_ahk_str(p.get("loopJanelaNome", ""))
-                        to_lp = int(p.get("loopJanelaTimeout", 30)) * 1000
-                        linhas.append(f"{indent}InicioLoop := A_TickCount")
-                        linhas.append(f'{indent}while !WinExist("{w_lp}") {{')
-                        if to_lp > 0:
-                            linhas.append(f"{indent}    if (A_TickCount - InicioLoop > {to_lp})")
-                            linhas.append(f"{indent}        break")
-                        linhas.append(f"{indent}    Click({x}, {y}, {btn_lp})")
-                        linhas.append(f"{indent}    Sleep({interv})")
-                        linhas.append(f"{indent}}}")
+                        to_lp = max(0, _to_int(p.get("loopJanelaTimeout"), 30)) * 1000
+                        if w_lp:
+                            linhas.append(f"{indent}InicioLoop := A_TickCount")
+                            linhas.append(f'{indent}while !WinExist("{w_lp}") {{')
+                            if to_lp > 0:
+                                linhas.append(f"{indent}    if (A_TickCount - InicioLoop > {to_lp})")
+                                linhas.append(f"{indent}        break")
+                            linhas.append(f"{indent}    Click({x}, {y}, {btn_lp})")
+                            linhas.append(f"{indent}    Sleep({interv})")
+                            linhas.append(f"{indent}}}")
 
             elif cat == "digitar":
                 if sub == "texto_fixo":
@@ -916,7 +1188,7 @@ class AutoFlowAPI:
                         linhas.append(f'{indent}if item.Has("{col}")')
                         linhas.append(f'{indent}    SendText(item["{col}"])')
                 elif sub == "tecla":
-                    seq_ahk = normalizar_send_ahk(p.get("tecla", "Enter"))
+                    seq_ahk = escapar_ahk_str(normalizar_send_ahk(p.get("tecla", "Enter")))
                     linhas.append(f'{indent}SendInput("{seq_ahk}")')
 
             elif cat == "colar":
@@ -927,15 +1199,14 @@ class AutoFlowAPI:
                     txt = escapar_ahk_str(p.get("texto", ""))
                     linhas.append(f'{indent}ColarTextoSeguro("{txt}")')
                 elif sub == "coluna_via_clipboard":
-                    cols = p.get("colunasTabela") or (
-                        [p["colunaTabela"]] if p.get("colunaTabela") else []
-                    )
+                    cols_raw = p.get("colunasTabela") or []
+                    cols = [c for c in cols_raw if str(c).strip()]
+                    if not cols and p.get("colunaTabela") and str(p["colunaTabela"]).strip():
+                        cols = [p["colunaTabela"]]
                     tecla_sep = p.get("teclaEntreColunas", "")
-                    sep_ahk = normalizar_send_ahk(tecla_sep) if tecla_sep else ""
+                    sep_ahk = escapar_ahk_str(normalizar_send_ahk(tecla_sep)) if tecla_sep else ""
                     for idx_c, col_raw in enumerate(cols):
                         col = escapar_ahk_str(col_raw)
-                        if not col:
-                            continue
                         linhas.append(f'{indent}if item.Has("{col}")')
                         linhas.append(f'{indent}    ColarTextoSeguro(item["{col}"])')
                         if sep_ahk and idx_c < len(cols) - 1:
@@ -954,7 +1225,7 @@ class AutoFlowAPI:
                     linhas.append(f"{indent}Sleep(60)")
 
             elif cat == "deletar":
-                reps = max(1, int(p.get("repeticoes", 1)))
+                reps = max(1, _to_int(p.get("repeticoes"), 1))
                 if sub == "selecionar_tudo_apagar":
                     linhas.append(f'{indent}SendInput("^a")')
                     linhas.append(f"{indent}Sleep(30)")
@@ -978,8 +1249,8 @@ class AutoFlowAPI:
 
             elif cat == "comando_vinculo":
                 tipo_v = p.get("tipoVinculo", "direto")
-                gatilho_v = p.get("gatilhoVinculo", "").strip()
-                cmd_v = p.get("comandoVinculo", "").strip()
+                gatilho_v = (p.get("gatilhoVinculo") or "").strip()
+                cmd_v = (p.get("comandoVinculo") or "").strip()
                 if cmd_v:
                     if tipo_v == "janela" and gatilho_v:
                         w_v = escapar_ahk_str(gatilho_v)
@@ -987,14 +1258,14 @@ class AutoFlowAPI:
                         linhas.append(f"{indent}    {cmd_v}")
                         linhas.append(f"{indent}}}")
                     elif tipo_v == "atalho" and gatilho_v:
-                        hk_v = normalizar_hotkey_ahk(gatilho_v)
+                        hk_v = escapar_ahk_str(normalizar_hotkey_ahk(gatilho_v))
                         linhas.append(f'{indent}Hotkey("{hk_v}", (*) => ({cmd_v}))')
                     else:
                         linhas.append(f"{indent}{cmd_v}")
 
             esp_fechar = bool(p.get("esperarJanelaFechar"))
             win_fechar = escapar_ahk_str(p.get("janelaFecharNome", ""))
-            to_fechar = int(p.get("janelaFecharTimeout") or 30)
+            to_fechar = max(0, _to_int(p.get("janelaFecharTimeout"), 30))
             if esp_fechar and win_fechar:
                 if to_fechar > 0:
                     linhas.append(f'{indent}WinWaitClose("{win_fechar}", , {to_fechar})')
@@ -1002,20 +1273,22 @@ class AutoFlowAPI:
                     linhas.append(f'{indent}WinWaitClose("{win_fechar}")')
 
             if p.get("aguardarBotao"):
-                btn_usr = normalizar_hotkey_ahk(p.get("botaoUsuario", "Space"))
+                btn_usr = escapar_ahk_str(extrair_tecla_unica_ahk(p.get("botaoUsuario", "Space")))
                 linhas.append(f'{indent}KeyWait("{btn_usr}", "D")')
                 linhas.append(f'{indent}KeyWait("{btn_usr}")')
 
-            sleep_val = float(p.get("sleepValor") or 0)
+            sleep_val = _to_float(p.get("sleepValor"), 0.0)
             if sleep_val > 0:
                 ms = int(sleep_val * 1000) if p.get("sleepUnidade") == "s" else int(sleep_val)
-                linhas.append(f"{indent}Sleep({ms})")
+                if ms > 0:
+                    linhas.append(f"{indent}Sleep({ms})")
 
-        if tem_tabela:
+        if tem_tabela or loop_continuo:
             linhas.append("    }")
 
+        msg_item_fim = "Todas as linhas concluídas" if tem_tabela else "Execução concluída"
         linhas.append(
-            f'    AtualizarStatus("CONCLUIDO", "{msg_finalizado}", "Todas as linhas concluídas", TotalItens, TotalItens, "Fim")'
+            f'    AtualizarStatus("CONCLUIDO", "{msg_finalizado}", "{msg_item_fim}", TotalItens, TotalItens, "Fim")'
         )
         linhas.append("}")
 
@@ -1066,4 +1339,15 @@ if __name__ == "__main__":
     api.set_window(window)
     window.events.shown += api.ao_mostrar_janela
     window.events.closing += api.ao_tentar_fechar
-    webview.start()
+
+    webview_cache_dir = os.path.join(DATA_DIR, "webview_cache")
+    os.makedirs(webview_cache_dir, exist_ok=True)
+
+    start_kwargs = {}
+    sig_params = inspect.signature(webview.start).parameters
+    if "private_mode" in sig_params:
+        start_kwargs["private_mode"] = False
+    if "storage_path" in sig_params:
+        start_kwargs["storage_path"] = webview_cache_dir
+
+    webview.start(**start_kwargs)
